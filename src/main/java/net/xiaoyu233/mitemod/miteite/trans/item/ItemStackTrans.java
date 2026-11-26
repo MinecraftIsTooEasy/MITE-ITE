@@ -7,8 +7,8 @@ import net.xiaoyu233.fml.util.ReflectHelper;
 import net.xiaoyu233.mitemod.miteite.api.ITEStack;
 import net.xiaoyu233.mitemod.miteite.item.ArmorModifierTypes;
 import net.xiaoyu233.mitemod.miteite.item.ToolModifierTypes;
+import net.xiaoyu233.mitemod.miteite.registry.ITERegistryImpl;
 import net.xiaoyu233.mitemod.miteite.util.CompatUtil;
-import net.xiaoyu233.mitemod.miteite.util.Constant;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -41,7 +41,7 @@ public abstract class ItemStackTrans implements ITEStack {
    }
 
    public double getEnhanceFactor() {
-      return Constant.ENHANCE_FACTORS[this.getForgingGrade()];
+      return ITERegistryImpl.getEnhanceFactor(this.getForgingGrade());
    }
 
    public int getForgingGrade() {

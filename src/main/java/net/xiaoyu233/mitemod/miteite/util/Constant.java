@@ -11,8 +11,6 @@ import net.xiaoyu233.fml.reload.utils.IdUtil;
 import net.xiaoyu233.mitemod.miteite.item.MITEITEItemRegistryInit;
 
 public class Constant {
-    public static final double[] ENHANCE_FACTORS;
-    public static final ResourceLocation icons_ite = new ResourceLocation("miteite", "textures/gui/icons_ite.png");
     public static final String MITE_ITE_VERSION = FishModLoader.getModContainer("mite_ite").map(ModContainer::getMetadata).map(ModMetadata::getVersion).map(Version::getFriendlyString).orElse("v?.?.?");
     public static final int CONFIG_VERSION = 1;
     public static final ResourceLocation RES_VIBRANIUM_SINGLE = new ResourceLocation("miteite", "textures/entity/chest/vibranium_single.png");
@@ -22,13 +20,6 @@ public class Constant {
     public static ItemArmor[] BOOTS = null;
     public static Item[] SWORDS = null;
     public static ItemArmor[][] ARMORS = null;
-
-    static {
-        ENHANCE_FACTORS = new double[Short.MAX_VALUE];
-        for (int i = 0, enhance_factorsLength = ENHANCE_FACTORS.length; i < enhance_factorsLength; i++) {
-            ENHANCE_FACTORS[i] = Math.pow(1.028, i * 2.28) - 1;
-        }
-    }
 
     public static int getNextItemID() {
         return IdUtil.getNextItemID();

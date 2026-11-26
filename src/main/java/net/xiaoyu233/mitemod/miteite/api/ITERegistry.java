@@ -19,6 +19,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntToDoubleFunction;
 import java.util.function.Predicate;
 
 public interface ITERegistry {
@@ -35,6 +36,8 @@ public interface ITERegistry {
     void registerMeatCriteria(Predicate<Item> criteria);
 
     void registerEnhanceStone(@Nonnull Material material, int failChance);
+
+    void registerEnhanceFactor(@Nonnull IntToDoubleFunction factorForGrade);
 
     /**
      * Retains the material-based registration entry point for existing plugins.

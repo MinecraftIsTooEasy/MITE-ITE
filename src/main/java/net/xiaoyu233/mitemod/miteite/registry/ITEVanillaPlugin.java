@@ -81,6 +81,8 @@ public class ITEVanillaPlugin implements ITEPlugin {
         registry.registerEnhanceStone(Material.adamantium, 65);
         registry.registerEnhanceStone(Material.glowstone, 50);
 
+        registry.registerEnhanceFactor(ITERegistryImpl::getDefaultEnhanceFactor);
+
         ResourceLocation slot = new ResourceLocation(MITEITEMod.ITEID, "textures/gui/container/forging_table/slot.png");
 
         registry.registerForgingSlot(new ResourceLocation(MITEITEMod.ITEID, "forging/up"), ForgingSlot.MATERIAL, 42, 6, slot, stack -> true);

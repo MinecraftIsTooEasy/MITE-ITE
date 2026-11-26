@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.IntToDoubleFunction;
 import java.util.function.Predicate;
 
 public class ITERegistryImpl implements ITERegistry {
@@ -34,6 +35,7 @@ public class ITERegistryImpl implements ITERegistry {
     public static final List<Predicate<Item>> weaponCriteria = new ArrayList<>();
     public static final List<Predicate<Item>> meatCriteria = new ArrayList<>();
     public static final Map<Material, Integer> enhanceStoneFailChances = new HashMap<>();
+    public static IntToDoubleFunction enhanceFactorForGrade = ITERegistryImpl::getDefaultEnhanceFactor;
     public static final List<IItemLevelUpListener> itemLevelUpListeners = new ArrayList<>();
     public static final List<IForgingRecipe> forgingRecipes = new ArrayList<>();
     public static final List<IForgingRecipeProvider> forgingRecipeProviders = new ArrayList<>();
@@ -76,6 +78,21 @@ public class ITERegistryImpl implements ITERegistry {
         if (material != null) {
             enhanceStoneFailChances.put(material, failChance);
         }
+    }
+
+    @Override
+    public void registerEnhanceFactor(@Nonnull IntToDoubleFunction factorForGrade) {
+        if (factorForGrade != null) {
+            enhanceFactorForGrade = factorForGrade;
+        }
+    }
+
+    public static double getDefaultEnhanceFactor(int grade) {
+        return Math.pow(1.028, grade * 2.28) - 1;
+    }
+
+    public static double getEnhanceFactor(int grade) {
+        return enhanceFactorForGrade.applyAsDouble(grade);
     }
 
     public static int getEnhanceStoneFailChance(@Nullable Material material) {
