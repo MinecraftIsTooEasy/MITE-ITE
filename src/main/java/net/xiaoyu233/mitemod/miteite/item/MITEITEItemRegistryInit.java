@@ -199,12 +199,12 @@ public class MITEITEItemRegistryInit extends Item {
                 'L', Item.silk,
                 'N', VIBRANIUM_NUGGET,
                 'A', bowAncientMetal).extendsNBT().keepQuality();
-        register.registerShapedRecipe(new ItemStack(Item.emerald),
-                true,
-                "SS",
-                "SS",
-                'S', Item.shardEmerald);
-        register.registerShapelessRecipe(new ItemStack(Item.shardEmerald, 4), true, Item.emerald);
+//        register.registerShapedRecipe(new ItemStack(Item.emerald),
+//                true,
+//                "SS",
+//                "SS",
+//                'S', Item.shardEmerald);
+//        register.registerShapelessRecipe(new ItemStack(Item.shardEmerald, 4), true, Item.emerald);
         register.registerShapedRecipe(new ItemStack(IRON_ENHANCE_STONE),
                 true,
                 " C ",
