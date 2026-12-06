@@ -23,18 +23,27 @@ public class CraftingRegistry implements Consumer<CraftingRecipeRegisterEvent> {
         event.getVanilla().removeIf(recipe -> {
             ItemStack result = recipe.getRecipeOutput();
             if (result == null) return false;
-            if (result.getItem() == Item.emerald) {
-                return true;
-            }
-            if (result.getItem() == Item.shardEmerald) {
-                return true;
-            }
             if (result.getItem() instanceof ItemArmor armor) {
                 if (armor.isChainMail()) return false;
                 if (result.hasMaterial(Material.adamantium)) return true;
                 if (result.hasMaterial(Material.mithril)) return true;
             }
             if (result.equals(new ItemStack(Item.appleGold, 1, 0))) {
+                return true;
+            }
+            return false;
+        });
+        removeEmeraldRecipes(event);
+    }
+    
+    private static void removeEmeraldRecipes(CraftingRecipeRegisterEvent event) {
+        event.getVanilla().removeIf(recipe -> {
+            ItemStack result = recipe.getRecipeOutput();
+            if (result == null) return false;
+            if (result.getItem() == Item.emerald) {
+                return true;
+            }
+            if (result.getItem() == Item.shardEmerald) {
                 return true;
             }
             return false;
