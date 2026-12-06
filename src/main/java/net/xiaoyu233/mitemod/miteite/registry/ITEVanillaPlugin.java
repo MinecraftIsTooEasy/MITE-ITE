@@ -54,6 +54,8 @@ public class ITEVanillaPlugin implements ITEPlugin {
         registry.registerArmorExpForLevel(Material.adamantium, 28, 14);
         registry.registerArmorExpForLevel(Materials.vibranium, 32, 16);
 
+        registry.registerArmorExpMultipliers(2, 4, 3, 1);
+
         registry.registerArmorModifier(ArmorModifierTypes.DURABILITY_MODIFIER);
         registry.registerArmorModifier(ArmorModifierTypes.PROJECTILE_PROTECTION_MODIFIER);
         registry.registerArmorModifier(ArmorModifierTypes.EXPLOSION_PROTECTION_MODIFIER);

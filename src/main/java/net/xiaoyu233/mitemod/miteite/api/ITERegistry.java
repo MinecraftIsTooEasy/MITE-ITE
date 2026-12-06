@@ -31,6 +31,8 @@ public interface ITERegistry {
 
     void registerArmorExpForLevel(Material material, int base, int increase);
 
+    void registerArmorExpMultipliers(int helmet, int chestplate, int leggings, int boots);
+
     void registerWeaponCriteria(Predicate<Item> predicate);
 
     void registerMeatCriteria(Predicate<Item> criteria);

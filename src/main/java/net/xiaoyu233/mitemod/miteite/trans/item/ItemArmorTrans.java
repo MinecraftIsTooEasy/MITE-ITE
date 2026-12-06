@@ -93,14 +93,9 @@ public abstract class ItemArmorTrans extends Item implements IDamageableItem, IU
 
    @Unique
    public int getExpReqForLevel(int tool_level, int slotIndexl, ItemArmor armor) {
-       int base = ITERegistryImpl.aExpForLevelMap.getOrDefault(this.effective_material, this.defaultExp).apply(Integer.valueOf(tool_level), Boolean.FALSE).intValue();
-       return switch (slotIndexl) {
-           case 0 -> 2 * base;
-           case 1 -> 4 * base;
-           case 2 -> 3 * base;
-           case 3 -> base;
-           default -> 64 * tool_level;
-       };
+       int base = ITERegistryImpl.aExpForLevelMap.getOrDefault(this.effective_material, this.defaultExp).apply(tool_level, Boolean.FALSE);
+       int multiplier = ITERegistryImpl.getArmorExpSlotMultiplier(slotIndexl);
+       return multiplier >= 0 ? base * multiplier : 64 * tool_level;
    }
 
    @Unique

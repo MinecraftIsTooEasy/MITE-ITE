@@ -32,6 +32,7 @@ import java.util.function.Predicate;
 public class ITERegistryImpl implements ITERegistry {
     public static final Map<Material, BiFunction<Integer, Boolean, Integer>> tExpForLevelMap = new HashMap<>();
     public static final Map<Material, BiFunction<Integer, Boolean, Integer>> aExpForLevelMap = new HashMap<>();
+    public static final int[] armorExpSlotMultipliers = new int[]{2, 4, 3, 1};
     public static final List<Predicate<Item>> weaponCriteria = new ArrayList<>();
     public static final List<Predicate<Item>> meatCriteria = new ArrayList<>();
     public static final Map<Material, Integer> enhanceStoneFailChances = new HashMap<>();
@@ -57,6 +58,18 @@ public class ITERegistryImpl implements ITERegistry {
     @Override
     public void registerArmorExpForLevel(Material material, int base, int increase) {
         aExpForLevelMap.put(material, createExpForLevel(base, increase));
+    }
+
+    @Override
+    public void registerArmorExpMultipliers(int helmet, int chestplate, int leggings, int boots) {
+        armorExpSlotMultipliers[0] = helmet;
+        armorExpSlotMultipliers[1] = chestplate;
+        armorExpSlotMultipliers[2] = leggings;
+        armorExpSlotMultipliers[3] = boots;
+    }
+
+    public static int getArmorExpSlotMultiplier(int slotIndex) {
+        return slotIndex >= 0 && slotIndex < armorExpSlotMultipliers.length ? armorExpSlotMultipliers[slotIndex] : -1;
     }
 
     private BiFunction<Integer, Boolean, Integer> createExpForLevel(int base, int increase) {
