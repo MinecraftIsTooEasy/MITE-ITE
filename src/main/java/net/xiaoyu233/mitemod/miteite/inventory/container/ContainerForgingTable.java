@@ -3,6 +3,7 @@ package net.xiaoyu233.mitemod.miteite.inventory.container;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.*;
+import net.xiaoyu233.mitemod.miteite.api.forging.IForgingRecipe;
 import net.xiaoyu233.mitemod.miteite.block.BlockForgingTable;
 import net.xiaoyu233.mitemod.miteite.api.forging.ForgingContext;
 import net.xiaoyu233.mitemod.miteite.api.forging.ForgingSlot;
@@ -157,20 +158,31 @@ public class ContainerForgingTable extends Container {
 
     @Environment(EnvType.SERVER)
     //OnlyInServer
-    public void startForging(){
+    public void startForging() {
         if (!this.tileentity.startForging(this.player)) {
             this.finishForging(SPacketFinishForging.Status.CANCELED);
             ForgingContext context = this.slots.previewContext(this.player);
-            if (context != null && context.getRecipe() != null && !this.world.isRemote) {
-                ForgingTableLevel requiredLevel = context.getRecipe().getRequiredTableLevel();
-                boolean hasTools = (!context.getRecipe().requiresHammer() || this.slots.getHammerItem() != null)
-                        && (!context.getRecipe().requiresAxe() || this.slots.getAxeItem() != null);
-                if (this.tileentity.getBlockMetadata() >= requiredLevel.getLevel() && hasTools) {
-                    MITEITENetwork.sendToClient((ServerPlayer) this.player, new SPacketForgingTableInfo(SPacketForgingTableInfo.ReqItems.of(this.slots.getNeedItems(context.getMaterials()))));
+            IForgingRecipe recipe = context == null ? null : context.getRecipe();
+            if (recipe == null) {
+                this.sendToolInfo(SPacketForgingTableInfo.ToolInfo.Tool.MAX_LEVEL);
+            } else if (!this.world.isRemote) {
+                ForgingTableLevel requiredLevel = recipe.getRequiredTableLevel();
+                if (requiredLevel != null && this.tileentity.getBlockMetadata() < requiredLevel.getLevel()) {
+                    this.sendTableInfo(SPacketForgingTableInfo.TableLevelInfo.of(requiredLevel));
+                } else if (recipe.requiresHammer() && this.slots.getHammerItem() == null) {
+                    this.sendToolInfo(SPacketForgingTableInfo.ToolInfo.Tool.HAMMER);
+                } else if (recipe.requiresAxe() && this.slots.getAxeItem() == null) {
+                    this.sendToolInfo(SPacketForgingTableInfo.ToolInfo.Tool.AXE);
+                } else {
+                    List<ItemStack> need = this.slots.getNeedItems(context.getMaterials());
+                    if (!need.isEmpty()) {
+                        MITEITENetwork.sendToClient((ServerPlayer) this.player, new SPacketForgingTableInfo(SPacketForgingTableInfo.ReqItems.of(need)));
+                    }
                 }
             }
         }
     }
+
 
     private boolean tryInsertIntoForgingSlots(ItemStack stack) {
         for (ForgingSlot slotType : ForgingSlot.values()) {

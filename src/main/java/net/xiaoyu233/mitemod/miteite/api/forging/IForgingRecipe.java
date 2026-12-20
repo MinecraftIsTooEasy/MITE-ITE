@@ -3,6 +3,7 @@ package net.xiaoyu233.mitemod.miteite.api.forging;
 import net.minecraft.EnumQuality;
 import net.minecraft.Item;
 import net.minecraft.ItemStack;
+import net.minecraft.Material;
 import net.xiaoyu233.mitemod.miteite.item.recipe.ForgingTableLevel;
 
 import javax.annotation.Nonnull;
@@ -17,6 +18,15 @@ public interface IForgingRecipe {
     @Nullable
     default Item getTool() {
         return null;
+    }
+
+    @Nullable
+    default Material getMaterial() {
+        return null;
+    }
+
+    default int getLevelToUpgrade() {
+        return -1;
     }
 
     @Nullable

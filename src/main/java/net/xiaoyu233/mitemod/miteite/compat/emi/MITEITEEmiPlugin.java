@@ -18,6 +18,7 @@ import net.minecraft.ItemTool;
 import net.minecraft.ResourceLocation;
 import net.xiaoyu233.mitemod.miteite.MITEITEMod;
 import net.xiaoyu233.mitemod.miteite.api.forging.IForgingRecipe;
+import net.xiaoyu233.mitemod.miteite.api.forging.IForgingRecipeProvider;
 import net.xiaoyu233.mitemod.miteite.block.MITEITEBlockRegistryInit;
 import net.xiaoyu233.mitemod.miteite.gui.GuiForgingTable;
 import net.xiaoyu233.mitemod.miteite.item.ArmorModifierTypes;
@@ -28,7 +29,9 @@ import net.xiaoyu233.mitemod.miteite.registry.ITERegistryImpl;
 import shims.java.net.minecraft.text.Text;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class MITEITEEmiPlugin implements EmiPlugin {
@@ -44,18 +47,24 @@ public class MITEITEEmiPlugin implements EmiPlugin {
         for (ItemStack stack : (List<ItemStack>) MITEITEBlockRegistryInit.blockForgingTable.getItemStacks()) {
             registry.addWorkstation(forging, EmiStack.of(stack));
         }
-        List<ForgingRecipe> forgingRecipes = new ArrayList<>();
-        for (IForgingRecipe recipe : ITERegistryImpl.forgingRecipes) {
-            if (recipe instanceof ForgingRecipe && !forgingRecipes.contains(recipe)) {
-                forgingRecipes.add((ForgingRecipe) recipe);
+        Map<String, IForgingRecipe> forgingRecipes = new LinkedHashMap<>();
+        List<IForgingRecipeProvider> providers = ITERegistryImpl.forgingRecipeProviders;
+        for (int i = providers.size() - 1; i >= 0; i--) {
+            for (IForgingRecipe recipe : providers.get(i).getRecipes()) {
+                if (recipe != null) {
+                    forgingRecipes.putIfAbsent(ForgingEmiRecipe.recipeKey(recipe), recipe);
+                }
             }
+        }
+        List<IForgingRecipe> staticRecipes = ITERegistryImpl.forgingRecipes;
+        for (int i = staticRecipes.size() - 1; i >= 0; i--) {
+            IForgingRecipe recipe = staticRecipes.get(i);
+            forgingRecipes.putIfAbsent(ForgingEmiRecipe.recipeKey(recipe), recipe);
         }
         for (ForgingRecipe recipe : ForgingTableRecipes.getAllRecipes()) {
-            if (!forgingRecipes.contains(recipe)) {
-                forgingRecipes.add(recipe);
-            }
+            forgingRecipes.putIfAbsent(ForgingEmiRecipe.recipeKey(recipe), recipe);
         }
-        for (ForgingRecipe recipe : forgingRecipes) {
+        for (IForgingRecipe recipe : forgingRecipes.values()) {
             registry.addRecipe(new ForgingEmiRecipe(forging, recipe));
         }
 

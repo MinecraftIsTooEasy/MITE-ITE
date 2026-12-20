@@ -80,17 +80,17 @@ public final class ForgingHelper {
 
     @Nullable
     private static IForgingRecipe findRecipe(@Nonnull ForgingContext context) {
-        List<IForgingRecipe> recipes = ITERegistryImpl.forgingRecipes;
-        for (int i = recipes.size() - 1; i >= 0; i--) {
-            IForgingRecipe recipe = recipes.get(i);
-            if (recipe.matches(context)) {
-                return recipe;
-            }
-        }
         List<IForgingRecipeProvider> providers = ITERegistryImpl.forgingRecipeProviders;
         for (int i = providers.size() - 1; i >= 0; i--) {
             IForgingRecipe recipe = providers.get(i).findRecipe(context);
             if (recipe != null) {
+                return recipe;
+            }
+        }
+        List<IForgingRecipe> recipes = ITERegistryImpl.forgingRecipes;
+        for (int i = recipes.size() - 1; i >= 0; i--) {
+            IForgingRecipe recipe = recipes.get(i);
+            if (recipe.matches(context)) {
                 return recipe;
             }
         }

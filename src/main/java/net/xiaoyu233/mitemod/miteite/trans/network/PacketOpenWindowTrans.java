@@ -2,6 +2,7 @@ package net.xiaoyu233.mitemod.miteite.trans.network;
 
 import net.minecraft.*;
 import net.xiaoyu233.mitemod.miteite.inventory.container.ForgingTableSlots;
+import net.xiaoyu233.mitemod.miteite.registry.ITERegistryImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,5 +37,12 @@ public class PacketOpenWindowTrans {
    @ModifyConstant(method = "readPacketData", constant = @Constant(intValue = 32))
    public int readPacketData(int constant) {
       return 32767;
+   }
+
+   @Inject(method = "<init>(IILjava/lang/String;IZ)V", at = @At("RETURN"))
+   private void modifyForgingTableSlotsCount(CallbackInfo ci) {
+      if (this.inventoryType == TYPE_FORGING_TABLE) {
+         this.slotsCount = ITERegistryImpl.forgingSlots.size();
+      }
    }
 }
