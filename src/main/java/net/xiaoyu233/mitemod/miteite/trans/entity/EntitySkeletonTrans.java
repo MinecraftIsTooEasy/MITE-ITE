@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.*;
 import net.minecraft.server.MinecraftServer;
+import net.xiaoyu233.fml.FishModLoader;
 import net.xiaoyu233.mitemod.miteite.api.ITESkeleton;
 import net.xiaoyu233.mitemod.miteite.util.Configs;
 import net.xiaoyu233.mitemod.miteite.util.Constant;
@@ -265,7 +266,7 @@ public abstract class EntitySkeletonTrans extends EntityMob implements IRangedAt
 
    @Inject(method = "onDeath", at = @At("HEAD"))
    public void onDeath(DamageSource par1DamageSource, CallbackInfo ci) {
-      if (!this.worldObj.isRemote && this.isCompressed()) {
+      if (!this.worldObj.isRemote && this.isCompressed() && !FishModLoader.hasMod("extreme_remastered")) {
          for(int integer = 0; integer < (Configs.Entities.COMPRESSED_SKELETON_EXPAND_COUNT.get()); ++integer) {
             EntitySkeleton skeleton = new EntitySkeleton(this.worldObj);
             skeleton.setPosition(this.getBlockPosX(), this.getFootBlockPosY(), this.getBlockPosZ());
