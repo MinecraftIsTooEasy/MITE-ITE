@@ -43,6 +43,17 @@ public record ForgingRecipe(List<IFaultFeedback> faultFeedback, List<ItemStack> 
 
     @Nullable
     @Override
+    public Material getMaterial() {
+        return this.material;
+    }
+
+    @Override
+    public int getLevelToUpgrade() {
+        return this.levelToUpgrade;
+    }
+
+    @Nullable
+    @Override
     public ForgingTableLevel getRequiredTableLevel() {
         return this.forgingTableLevelReq;
     }

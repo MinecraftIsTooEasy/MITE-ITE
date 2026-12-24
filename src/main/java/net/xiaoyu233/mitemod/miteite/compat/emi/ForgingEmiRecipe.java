@@ -13,12 +13,17 @@ import net.minecraft.Item;
 import net.minecraft.ItemArmor;
 import net.minecraft.ItemStack;
 import net.minecraft.ItemTool;
+import net.minecraft.Material;
 import net.minecraft.ResourceLocation;
-import net.xiaoyu233.mitemod.miteite.item.recipe.ForgingRecipe;
+import net.xiaoyu233.mitemod.miteite.api.forging.ForgingSlot;
+import net.xiaoyu233.mitemod.miteite.api.forging.ForgingSlotDefinition;
+import net.xiaoyu233.mitemod.miteite.api.forging.IForgingRecipe;
 import net.xiaoyu233.mitemod.miteite.item.recipe.IFaultFeedback;
+import net.xiaoyu233.mitemod.miteite.registry.ITERegistryImpl;
 import org.jetbrains.annotations.Nullable;
 import shims.java.net.minecraft.text.Text;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -30,46 +35,88 @@ public class ForgingEmiRecipe implements EmiRecipe {
     private static final ResourceLocation BACKGROUND = new ResourceLocation("emi", "textures/gui/background.png");
 
     private final EmiRecipeCategory category;
-    private final ForgingRecipe recipe;
+    private final IForgingRecipe recipe;
     private final EmiIngredient toolInput;
     private final EmiIngredient toolOutput;
     private final List<EmiStack> outputStacks;
     private final List<EmiStack> materialInputs;
     private final List<IFaultFeedback> faultFeedbacks;
     private final ResourceLocation id;
+    private final int materialSlotCount;
+    private final EmiIngredient axeInput;
+    private final EmiIngredient hammerInput;
 
-    public ForgingEmiRecipe(EmiRecipeCategory category, ForgingRecipe recipe) {
+    public ForgingEmiRecipe(EmiRecipeCategory category, IForgingRecipe recipe) {
         this.category = category;
         this.recipe = recipe;
 
         List<Item> tools;
-        if (recipe.tool() != null) {
-            tools = Collections.singletonList(recipe.tool());
-        } else {
+        if (recipe.getTool() != null) {
+            tools = Collections.singletonList(recipe.getTool());
+        } else if (recipe.getMaterial() != null) {
+            Material material = recipe.getMaterial();
             tools = Arrays.stream(Item.itemsList)
                     .filter(Objects::nonNull)
                     .filter(item -> item instanceof ItemTool || item instanceof ItemArmor)
-                    .filter(item -> item.getMaterialForRepairs() == recipe.material())
+                    .filter(item -> item.getMaterialForRepairs() == material)
                     .toList();
+        } else {
+            tools = Collections.emptyList();
         }
         List<EmiStack> inputs = tools.stream()
-                .map(item -> EmiStack.of(stackOf(item, recipe.levelToUpgrade())))
+                .map(item -> EmiStack.of(stackOf(item, recipe.getLevelToUpgrade())))
                 .toList();
         List<EmiStack> outputs = tools.stream()
-                .map(item -> EmiStack.of(stackOf(item, recipe.levelToUpgrade() + 1)))
+                .map(item -> EmiStack.of(stackOf(item, recipe.getLevelToUpgrade() + 1)))
                 .toList();
         this.toolInput = inputs.isEmpty() ? EmiStack.EMPTY : EmiIngredient.of(inputs);
         this.toolOutput = outputs.isEmpty() ? EmiStack.EMPTY : EmiIngredient.of(outputs);
         this.outputStacks = outputs;
 
-        this.materialInputs = recipe.materialsToUpgrade().stream()
+        this.materialInputs = recipe.getMaterials().stream()
                 .map(stack -> EmiStack.of(stack, stack.stackSize))
                 .toList();
-        this.faultFeedbacks = recipe.faultFeedback().stream()
+        this.faultFeedbacks = recipe.getFailureEffects().stream()
                 .filter(Objects::nonNull)
+                .filter(feedback -> feedback instanceof IFaultFeedback)
+                .map(feedback -> (IFaultFeedback) feedback)
                 .toList();
 
-        this.id = new ResourceLocation("miteite", "forging/" + sanitize(recipe) + "/" + recipe.levelToUpgrade());
+        int materialSlots = 0;
+        ForgingSlotDefinition axeSlot = null;
+        ForgingSlotDefinition hammerSlot = null;
+        for (ForgingSlotDefinition definition : ITERegistryImpl.forgingSlots) {
+            if (definition.getType() == ForgingSlot.MATERIAL) {
+                materialSlots++;
+            } else if (definition.getType() == ForgingSlot.AXE) {
+                axeSlot = definition;
+            } else if (definition.getType() == ForgingSlot.HAMMER) {
+                hammerSlot = definition;
+            }
+        }
+        this.materialSlotCount = Math.max(materialSlots, recipe.getMaterials().size());
+        this.axeInput = axeSlot == null ? null : (recipe.requiresAxe() ? ingredientOfValid(axeSlot) : EmiStack.EMPTY);
+        this.hammerInput = hammerSlot == null ? null : (recipe.requiresHammer() ? ingredientOfValid(hammerSlot) : EmiStack.EMPTY);
+
+        this.id = new ResourceLocation("miteite", "forging/" + recipeKey(recipe));
+    }
+
+    private static EmiIngredient ingredientOfValid(ForgingSlotDefinition definition) {
+        List<EmiStack> stacks = new ArrayList<>();
+        for (Item item : Item.itemsList) {
+            if (item == null) {
+                continue;
+            }
+            ItemStack stack = new ItemStack(item, 1);
+            if (definition.isItemValid(stack)) {
+                stacks.add(EmiStack.of(stack));
+            }
+        }
+        return stacks.isEmpty() ? EmiStack.EMPTY : EmiIngredient.of(stacks);
+    }
+
+    public static String recipeKey(IForgingRecipe recipe) {
+        return sanitize(recipe) + "/" + recipe.getLevelToUpgrade();
     }
 
     private static ItemStack stackOf(Item item, int grade) {
@@ -78,20 +125,21 @@ public class ForgingEmiRecipe implements EmiRecipe {
         return stack;
     }
 
-    private static String sanitize(ForgingRecipe recipe) {
-        if (recipe.tool() != null) {
-            return "item_" + recipe.tool().itemID;
+    private static String sanitize(IForgingRecipe recipe) {
+        if (recipe.getTool() != null) {
+            return "item_" + recipe.getTool().itemID;
         }
-        if (recipe.material() == null) {
+        Material material = recipe.getMaterial();
+        if (material == null) {
             return "unknown";
         }
-        return Optional.ofNullable(recipe.material().getName())
+        return Optional.ofNullable(material.getName())
                 .map(name -> name.toLowerCase().replaceAll("[^a-z0-9/._-]", "_"))
                 .orElse("unknown");
     }
 
     private int infoRows() {
-        return 6 + this.faultFeedbacks.size();
+        return 5 + this.faultFeedbacks.size();
     }
 
     @Override
@@ -116,7 +164,7 @@ public class ForgingEmiRecipe implements EmiRecipe {
 
     @Override
     public int getDisplayWidth() {
-        return 150;
+        return Math.max(150, this.materialSlotCount * 18 + 60);
     }
 
     @Override
@@ -130,13 +178,14 @@ public class ForgingEmiRecipe implements EmiRecipe {
                 EmiRenderHelper.drawNinePatch(EmiDrawContext.wrap(draw), BACKGROUND, 0, 0, this.getDisplayWidth(), 52, 27, 0, 4, 1));
         int slot = 18;
         int arrow = 24;
-        int x1 = (this.getDisplayWidth() - (slot * 2 + arrow + 8)) / 2;
+        int width = this.getDisplayWidth();
+        int x1 = (width - (slot * 2 + arrow + 8)) / 2;
         widgets.addSlot(this.toolInput, x1, 6).recipeContext(this);
         widgets.addTexture(EmiTexture.EMPTY_ARROW, x1 + slot + 4, 6);
         widgets.addSlot(this.toolOutput, x1 + slot + 4 + arrow + 4, 6).recipeContext(this);
 
-        int x2 = (this.getDisplayWidth() - 5 * slot) / 2;
-        for (int i = 0; i < 5; i++) {
+        int x2 = (width - this.materialSlotCount * slot) / 2;
+        for (int i = 0; i < this.materialSlotCount; i++) {
             int ingX = x2 + i * slot;
             if (i < this.materialInputs.size()) {
                 widgets.addSlot(this.materialInputs.get(i), ingX, 28);
@@ -145,26 +194,32 @@ public class ForgingEmiRecipe implements EmiRecipe {
             }
         }
 
+        widgets.addText(Text.literal(this.recipe.getLevelToUpgrade() + " -> " + (this.recipe.getLevelToUpgrade() + 1)), 4, 6, 0xFFFFFF, true);
+
+        if (this.hammerInput != null) {
+            widgets.addSlot(this.hammerInput, width - 4 - slot, 6);
+        }
+        if (this.axeInput != null) {
+            widgets.addSlot(this.axeInput, width - 4 - slot, 28);
+        }
+
         int y = 56;
-        widgets.addText(Text.translatable("emi.miteite.forging.grade"), 4, y, 0xFFFFFF, true);
-        widgets.addText(Text.literal(this.recipe.levelToUpgrade() + " -> " + (this.recipe.levelToUpgrade() + 1)), this.getDisplayWidth() - 4, y, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
+        widgets.addText(Text.translatable("gui.forgingTable.chanceOfFailure"), 4, y, 0xFFFFFF, true);
+        widgets.addText(Text.literal(this.recipe.getFailureChance() + "%"), width - 4, y, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
 
-        widgets.addText(Text.translatable("gui.forgingTable.chanceOfFailure"), 4, y + 10, 0xFFFFFF, true);
-        widgets.addText(Text.literal(this.recipe.chanceOfFailure() + "%"), this.getDisplayWidth() - 4, y + 10, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
+        widgets.addText(Text.translatable("gui.forgingTable.time"), 4, y + 10, 0xFFFFFF, true);
+        widgets.addText(Text.literal(this.recipe.getTimeRequirement() / 20.0F + "S"), width - 4, y + 10, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
 
-        widgets.addText(Text.translatable("gui.forgingTable.time"), 4, y + 20, 0xFFFFFF, true);
-        widgets.addText(Text.literal(this.recipe.timeReq() / 20.0F + "S"), this.getDisplayWidth() - 4, y + 20, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
+        widgets.addText(Text.translatable("gui.forgingTable.axeCost"), 4, y + 20, 0xFFFFFF, true);
+        widgets.addText(Text.literal(String.valueOf(this.recipe.getAxeDurabilityCost())), width - 4, y + 20, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
 
-        widgets.addText(Text.translatable("gui.forgingTable.axeCost"), 4, y + 30, 0xFFFFFF, true);
-        widgets.addText(Text.literal(String.valueOf(this.recipe.axeDurabilityCost())), this.getDisplayWidth() - 4, y + 30, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
+        widgets.addText(Text.translatable("gui.forgingTable.hammerCost"), 4, y + 30, 0xFFFFFF, true);
+        widgets.addText(Text.literal(String.valueOf(this.recipe.getHammerDurabilityCost())), width - 4, y + 30, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
 
-        widgets.addText(Text.translatable("gui.forgingTable.hammerCost"), 4, y + 40, 0xFFFFFF, true);
-        widgets.addText(Text.literal(String.valueOf(this.recipe.hammerDurabilityCost())), this.getDisplayWidth() - 4, y + 40, 0xFFFFFF, true).horizontalAlign(TextWidget.Alignment.END);
-
-        widgets.addText(Text.translatable("gui.forgingTable.ifFail"), 4, y + 50, 0xFFFF55, true);
+        widgets.addText(Text.translatable("gui.forgingTable.ifFail"), 4, y + 40, 0xFFFF55, true);
 
         for (IFaultFeedback feedback : this.faultFeedbacks) {
-            widgets.addText(Text.literal("   ").append(Text.translatable(feedback.getName(), feedback.getData())), 4, y + 60 + 10 * faultFeedbacks.indexOf(feedback), 0xFF5555, true);
+            widgets.addText(Text.literal("   ").append(Text.translatable(feedback.getName(), feedback.getData())), 4, y + 50 + 10 * faultFeedbacks.indexOf(feedback), 0xFF5555, true);
         }
     }
 }

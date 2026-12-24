@@ -160,7 +160,7 @@ public class ArmorModifierTypes implements ItemModifierTypes {
     }
 
     public String getDisplayNameS() {
-        return I18n.getString("modifier.tool." + this.unlocalizedName + ".name");
+        return I18n.getString("modifier.armor." + this.unlocalizedName + ".name");
     }
 
     @Nullable
